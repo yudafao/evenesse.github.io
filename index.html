@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stellar Reflection | Archive</title>
+    <style>
+        :root {
+            --star-color: #fffce1;
+            --glow-color: rgba(255, 252, 225, 0.6);
+            --space-bg: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--space-bg);
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        /* Animated Background Stars */
+        .stars-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://www.transparenttextures.com/patterns/stardust.png');
+            opacity: 0.5;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* The Star Container */
+        #star-system {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* The Star itself */
+        .star {
+            width: 100px;
+            height: 100px;
+            background: var(--star-color);
+            border-radius: 50%;
+            box-shadow: 0 0 40px var(--glow-color), 0 0 80px var(--glow-color);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 1.5s ease-in-out;
+            position: relative;
+        }
+
+        .star:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 60px #fff, 0 0 100px var(--glow-color);
+        }
+
+        /* UI Elements */
+        .input-panel {
+            margin-top: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            transition: opacity 1s ease;
+        }
+
+        textarea {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            color: #eee;
+            padding: 20px;
+            width: 320px;
+            height: 120px;
+            backdrop-filter: blur(8px);
+            outline: none;
+            resize: none;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        button {
+            background: transparent;
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.5);
+            padding: 12px 40px;
+            border-radius: 30px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            transition: 0.4s;
+        }
+
+        button:hover {
+            background: #fff;
+            color: #000;
+            box-shadow: 0 0 20px rgba(255,255,255,0.4);
+        }
+
+        /* The Text inside the star */
+        .memory-text {
+            width: 80%;
+            color: #222;
+            font-size: 0.9rem;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 1s;
+            pointer-events: none;
+            line-height: 1.4;
+        }
+
+        /* States */
+        /* 1. Ascended: Star moves into distance */
+        .state-ascended #star-system {
+            transform: scale(0.1) translateY(-350px);
+            filter: blur(1px);
+        }
+        .state-ascended .input-panel {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* 2. Expanded: Star comes forward to show text */
+        .state-expanded #star-system {
+            transform: scale(4.5) translateY(0);
+            z-index: 100;
+        }
+        .state-expanded .memory-text {
+            opacity: 1;
+        }
+        .state-expanded .input-panel {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .hint {
+            position: fixed;
+            bottom: 30px;
+            width: 100%;
+            text-align: center;
+            color: rgba(255,255,255,0.3);
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body class="state-initial">
+
+    <div class="stars-overlay"></div>
+
+    <div id="star-system">
+        <div class="star" id="mainStar" onclick="toggleStar()">
+            <div class="memory-text" id="displayArea"></div>
+        </div>
+
+        <div class="input-panel" id="ui">
+            <textarea id="noteField" placeholder="Entrust a memory to the stars..."></textarea>
+            <button onclick="ascend()">Ascend</button>
+        </div>
+    </div>
+
+    <div class="hint" id="statusHint">Type a note and hit ascend to let it go.</div>
+
+    <script>
+        const body = document.body;
+        const noteField = document.getElementById('noteField');
+        const displayArea = document.getElementById('displayArea');
+        const hint = document.getElementById('statusHint');
+
+        // Load existing memory on start
+        window.onload = () => {
+            const savedMemory = localStorage.getItem('starMemory');
+            if (savedMemory) {
+                displayArea.innerText = savedMemory;
+                body.className = 'state-ascended';
+                hint.innerText = "The star holds your memory. Click it to recall.";
+            }
+        };
+
+        function ascend() {
+            const text = noteField.value.trim();
+            if (text === "") return;
+
+            // Save & Set text
+            localStorage.setItem('starMemory', text);
+            displayArea.innerText = text;
+
+            // Animate
+            body.className = 'state-ascended';
+            hint.innerText = "Your thought has ascended. Click the star to see it.";
+            noteField.value = "";
+        }
+
+        function toggleStar() {
+            if (body.classList.contains('state-ascended')) {
+                // Open it
+                body.className = 'state-expanded';
+                hint.innerText = "Click the star again to release it back to space.";
+            } else if (body.classList.contains('state-expanded')) {
+                // Return to space
+                body.className = 'state-ascended';
+                hint.innerText = "Drifting in the void...";
+            }
+        }
+    </script>
+</body>
+</html>
